@@ -1,0 +1,57 @@
+services:
+  app:
+    build: .
+    ports: ["3000:1234"]
+    environment:
+      PORT: 1234
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-labuser}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-labpass123}
+      PGDATABASE: ${POSTGRES_DB:-labdb}
+    volumes: ["./logs:/app/logs"]
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-labuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-labpass123}
+      POSTGRES_DB: ${POSTGRES_DB:-labdb}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    ports: ["5050:80"]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-labpass123}
+    depends_on: [db]
+  mongo:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-labuser}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-labpass123}
+    volumes: ["mongodata:/data/db"]
+  mongo-express:
+    image: mongo-express:1
+    restart: on-failure
+    ports: ["8081:8081"]
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_USER:-labuser}:${MONGO_PASSWORD:-labpass123}@mongo:27017/
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: labpass123
+    depends_on: [mongo]
+  portainer:
+    image: portainer/portainer-ce:lts
+    ports: ["9443:9443"]
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock", "portainerdata:/data"]
+volumes:
+  pgdata:
+    name: lab3-pgdata
+  mongodata:
+  portainerdata:

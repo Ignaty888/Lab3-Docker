@@ -1,0 +1,6 @@
+services:
+  app:
+    image: ${DOCKERHUB_IMAGE:?Set image}
+    ports: ["3000:3000"]
+    environment:
+      PORT: 3000
